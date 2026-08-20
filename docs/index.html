@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MettleSense Shield — ECG screening for the place with no cardiologist</title>
+<meta name="description" content="Nine conditions from a wearable strip. Twelve leads from a photograph of paper. A screening and triage tool built to abstain when the signal is not there, over-refer when the call is close, and never be confidently wrong.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="MettleSense Shield — ECG screening for the place with no cardiologist">
+<meta property="og:description" content="Nine conditions from a wearable strip. Twelve leads from a photograph of paper. Screening and decision-support only — not a medical device.">
+<meta property="og:image" content="https://rajeevkoulmaverick.github.io/mettlesense-shield/img/architecture.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/favicon.png">
+<style>
+:root{--bg:#080c12;--surface:#0d1422;--border:#15202f;--text:#e8f0fe;--muted:#4e6280;
+--cyan:#00e5ff;--green:#00e676;--pink:#ff2d6f;--amber:#ffb020;--violet:#9d7bff;--r:12px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+ font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+nav{position:sticky;top:0;z-index:50;background:rgba(8,12,18,.9);backdrop-filter:blur(14px);
+ border-bottom:1px solid var(--border)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:62px;gap:16px}
+nav img{height:34px;width:auto}
+.navlinks{display:flex;gap:22px;font-size:13.5px;color:rgba(232,240,254,.6);flex-wrap:wrap}
+.navlinks a:hover{color:var(--text)}
+.btn{border:1px solid var(--border);border-radius:20px;padding:7px 16px;font-size:13px;font-weight:600;
+ background:var(--surface);white-space:nowrap}
+.btn.c{border-color:rgba(0,229,255,.45);color:var(--cyan)}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);display:block;margin-bottom:14px}
+.eyebrow.g{color:var(--green)}.eyebrow.p{color:var(--pink)}.eyebrow.a{color:var(--amber)}.eyebrow.m{color:var(--muted)}
+h1{font-size:clamp(2.1rem,5.4vw,3.8rem);font-weight:700;line-height:1.06;letter-spacing:-.032em}
+h2{font-size:clamp(1.5rem,3.2vw,2.2rem);font-weight:700;line-height:1.12;letter-spacing:-.024em;margin-bottom:12px}
+h3{font-size:1.05rem;font-weight:700;margin-bottom:7px}
+.lede{font-size:clamp(1rem,1.7vw,1.15rem);color:rgba(232,240,254,.62);max-width:660px;line-height:1.75;margin-top:20px}
+section{padding:76px 0}
+.bt{border-top:1px solid var(--border);padding-top:64px}
+.body{font-size:16px;color:rgba(232,240,254,.6);line-height:1.8;max-width:680px}
+.body+.body{margin-top:14px}
+.grid{display:grid;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-top:32px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.cell{background:var(--surface);padding:24px 26px}
+.cell .k{font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:9px}
+.cell p{font-size:14px;color:rgba(232,240,254,.5);line-height:1.65}
+.n{font-size:2.5rem;font-weight:700;letter-spacing:-.04em;line-height:1}
+.n.c{color:var(--cyan)}.n.g{color:var(--green)}.n.p{color:var(--pink)}.n.m{color:var(--muted)}
+.fig{width:100%;border-radius:14px;border:1px solid var(--border);margin-top:34px}
+.tblwrap{border:1px solid var(--border);border-radius:var(--r);overflow-x:auto;margin-top:30px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+ padding:12px 16px;border-bottom:1px solid var(--border);background:var(--surface);white-space:nowrap}
+td{padding:12px 16px;border-bottom:1px solid rgba(21,32,47,.7);color:rgba(232,240,254,.55);vertical-align:top}
+td:first-child{color:var(--text);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+.pill{display:inline-block;font-size:10.5px;font-weight:700;padding:3px 10px;border-radius:20px;letter-spacing:.05em}
+.pill.p{background:rgba(255,45,111,.13);color:var(--pink)}
+.pill.a{background:rgba(255,176,32,.13);color:var(--amber)}
+.pill.g{background:rgba(0,230,118,.11);color:var(--green)}
+.pill.m{background:rgba(78,98,128,.16);color:var(--muted)}
+.note{border-left:3px solid var(--amber);background:rgba(255,176,32,.045);border-radius:0 10px 10px 0;
+ padding:18px 22px;margin-top:30px;font-size:15px;color:rgba(232,240,254,.66);line-height:1.75;max-width:820px}
+.disc{border:1px solid rgba(255,45,111,.32);background:rgba(255,45,111,.045);border-radius:var(--r);
+ padding:22px 26px;font-size:14.5px;color:rgba(232,240,254,.7);line-height:1.75}
+footer{border-top:1px solid var(--border);padding:44px 0 60px;font-size:13px;color:var(--muted)}
+.foot{display:flex;justify-content:space-between;gap:28px;flex-wrap:wrap}
+.foot a{color:rgba(232,240,254,.55)}.foot a:hover{color:var(--cyan)}
+@media(max-width:860px){.g4{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr}}
+@media(max-width:640px){.g2,.g4{grid-template-columns:1fr}section{padding:56px 0}.bt{padding-top:48px}
+ .wrap{padding:0 20px}.navlinks{display:none}body{font-size:16px}}
+</style></head>
+<body>
+
+<nav><div class="wrap">
+  <a href="./"><img src="img/wordmark.png" alt="MettleSense Shield"></a>
+  <div class="navlinks">
+    <a href="#lanes">Lanes</a><a href="#evidence">Evidence</a>
+    <a href="#case">Worked case</a><a href="#limits">Limits</a>
+  </div>
+  <a class="btn c" href="https://github.com/rajeevkoulmaverick/mettlesense-shield">Code &amp; README →</a>
+</div></nav>
+
+<section><div class="wrap">
+  <span class="eyebrow">Research beta v2.0 · screening and decision-support only</span>
+  <h1>ECG screening for the place<br>with no cardiologist.</h1>
+  <p class="lede">An ECG machine costs less than a motorcycle. A cardiologist who can read its output does not
+  exist within a day's travel of most of the people using one. That asymmetry is the whole product.</p>
+  <div class="grid g2">
+    <div class="cell" style="box-shadow:inset 3px 0 0 var(--pink)">
+      <div class="k">If it gets this wrong</div><h3>A missed STEMI, complete AV block or VT</h3>
+      <p>A death that a referral would have prevented.</p></div>
+    <div class="cell" style="box-shadow:inset 3px 0 0 var(--amber)">
+      <div class="k">If it gets this wrong</div><h3>A referral that turns out to be nothing</h3>
+      <p>A bus fare a family could not spare, and a day's lost wages.</p></div>
+  </div>
+  <p class="body" style="margin-top:26px">Those costs are not symmetric, and every design decision below follows
+  from refusing to pretend they are: <b>abstain when the signal is not there, over-refer when the call is close,
+  and never be confidently wrong.</b></p>
+</div></section>
+
+<section id="lanes"><div class="wrap bt">
+  <span class="eyebrow">Architecture</span>
+  <h2>Two ways in. One doctrine.</h2>
+  <p class="body">Each stage sits on the trace at the point where it acts. The line turns from green to red
+  exactly where the system stops measuring and starts deciding.</p>
+  <img class="fig" src="img/architecture.png" alt="MettleSense Shield screening architecture — single-lead and twelve-lead pipelines">
+  <div class="grid g2">
+    <div class="cell" style="box-shadow:inset 3px 0 0 var(--green)">
+      <span class="eyebrow g" style="margin-bottom:8px">Lane A · single lead</span>
+      <h3>From a wearable, entirely in the browser</h3>
+      <p>Apple Watch, Polar H10, Fitbit, Samsung Health, or a raw CSV. Pan-Tompkins R-peak detection, a
+      five-metric HRV fingerprint, and nine conditions screened in a fixed order with an ICD-10 code on every
+      one. No server, no upload, no account — the recording never leaves the machine it was opened on.</p></div>
+    <div class="cell" style="box-shadow:inset 3px 0 0 var(--pink)">
+      <span class="eyebrow p" style="margin-bottom:8px">Lane B · twelve lead</span>
+      <h3>From a photograph of printed paper</h3>
+      <p>Deskew, quality gate, darkness-weighted trace extraction, rhythm-strip localisation — then four
+      independent readers that are allowed to disagree, arbitrated on urgency rather than on diagnosis.</p></div>
+  </div>
+</div></section>
+
+<section id="evidence"><div class="wrap bt">
+  <span class="eyebrow">Measured, not asserted</span>
+  <h2>Every threshold came from a benchmark<br>or from primary literature.</h2>
+  <div class="grid g4">
+    <div class="cell"><div class="n g">12/12</div><div class="k" style="margin:12px 0 0">Golden rhythm regression</div></div>
+    <div class="cell"><div class="n c">0.902</div><div class="k" style="margin:12px 0 0">Morphology macro-AUROC</div></div>
+    <div class="cell"><div class="n g">0.44→0.93</div><div class="k" style="margin:12px 0 0">Skewed-image trace fidelity</div></div>
+    <div class="cell"><div class="n m">9</div><div class="k" style="margin:12px 0 0">Conditions, ICD-10 coded</div></div>
+  </div>
+  <div class="tblwrap">
+    <table>
+      <thead><tr><th>Degradation</th><th>Before</th><th>After</th><th>What changed it</th></tr></thead>
+      <tbody>
+        <tr><td>Clean</td><td class="mono">0.938</td><td class="mono">0.938</td><td>no regression</td></tr>
+        <tr><td>Pink grid</td><td class="mono">0.938</td><td class="mono">0.938</td><td>no regression</td></tr>
+        <tr><td>Low amplitude</td><td class="mono">0.870</td><td class="mono" style="color:var(--green);font-weight:700">0.939</td><td>darkness-weighted centroid</td></tr>
+        <tr><td>JPEG artefact</td><td class="mono">0.880</td><td class="mono" style="color:var(--green);font-weight:700">0.939</td><td>darkness-weighted centroid</td></tr>
+        <tr><td>Two-degree skew</td><td class="mono">0.440</td><td class="mono" style="color:var(--green);font-weight:700">0.926</td><td>projection-variance deskew</td></tr>
+        <tr><td>All combined</td><td class="mono">0.130</td><td class="mono" style="color:var(--amber);font-weight:700">0.800</td><td>both — still the hard case</td></tr>
+      </tbody></table>
+  </div>
+  <p class="body" style="margin-top:20px">Pearson <i>r</i> against PTB-XL ground truth, N = 40, lead II.
+  Skew was the dominant failure by a wide margin; pink grid alone turned out not to be a problem at all,
+  which corrected a standing assumption.</p>
+  <div class="note"><b>Stated with its comparison, not without it.</b> A macro-AUROC of 0.902 sits below the
+  published PTB-XL state of the art — Strodthoff et al. report roughly 0.925 on the full statement set and
+  0.930 on the diagnostic superclass — and above the classical wavelet baseline at roughly 0.849.</div>
+</div></section>
+
+<section id="case"><div class="wrap bt">
+  <span class="eyebrow">A worked case with known ground truth</span>
+  <h2>Four readers. Two answers.<br>One correct urgency.</h2>
+  <p class="body">Rendered from PTB-XL record 959, whose database entry reads
+  <i>"sinus rhythm, 98/min, with complete heart block and ventricular escape rate of 40/min."</i></p>
+  <img class="fig" src="img/ptbxl-3avb.png" alt="Twelve-lead ECG rendered from PTB-XL record 959">
+  <div class="tblwrap">
+    <table>
+      <thead><tr><th>Reader</th><th>Said</th><th>Against truth</th></tr></thead>
+      <tbody>
+        <tr><td>Signal engine</td><td>“Bradycardia — assess for AV block”, ventricular ~38, atrial ~98</td>
+            <td><b>Rates near-exact</b> — but under-triaged to <span class="pill a">REFER</span></td></tr>
+        <tr><td>Holistic, run one</td><td>“Third-degree AV block”, high confidence</td>
+            <td><b>Diagnosis correct</b> <span class="pill p">URGENT</span></td></tr>
+        <tr><td>Holistic, run two</td><td>“Second-degree AV block (2:1)”, 33 / 66</td>
+            <td>Label wrong, urgency right <span class="pill p">URGENT</span></td></tr>
+      </tbody></table>
+  </div>
+  <p class="body" style="margin-top:20px">The holistic reader produced two different diagnoses on one record
+  and the correct urgency both times. That is the whole argument for it being one voice of four, and for
+  arbitrating on <b>urgency</b> rather than on <b>diagnosis</b>.</p>
+  <img class="fig" src="img/lane-b-block.png" alt="Shield twelve-lead reader showing REFER — URGENT and a reader-disagreement banner">
+</div></section>
+
+<section id="limits"><div class="wrap bt">
+  <span class="eyebrow p">What it does not do</span>
+  <h2>Written down, because a screening tool<br>that hides its edges is the dangerous kind.</h2>
+  <div class="grid g2">
+    <div class="cell"><h3>No ischaemia call from the timing lane</h3>
+      <p>Rhythm, rate, AV block, PR and QT are measured. Infarct and ischaemia are not, until the morphology
+      lane is calibrated and enabled.</p></div>
+    <div class="cell"><h3>No confident tachycardia subtyping</h3>
+      <p>Flutter waves and true SVT rates do not survive digitisation. Wide-complex is escalated as VT;
+      regular narrow is “SVT versus sinus, refer”. Neither is a diagnosis.</p></div>
+    <div class="cell"><h3>No rate without an anchor</h3>
+      <p>Paper speed and strip duration are unknowable from pixels. Rate comes from the printed value or a
+      located rhythm strip — or it abstains.</p></div>
+    <div class="cell"><h3>No claim of clinical validation</h3>
+      <p>No prospective study, no regulatory clearance, no labelled ground-truth cohort, and no sensitivity or
+      specificity figures. A benchmark and an acceptance suite are not a trial.</p></div>
+  </div>
+  <div class="note" style="border-left-color:var(--pink);background:rgba(255,45,111,.04)">
+    <b>On trusting the printed read.</b> The cart's own interpretation is used as an independent source, and
+    the literature is clear it is a fallible one — machine misinterpretation of STEMI has been reported between
+    0% and 42% across studies. Shield therefore trusts the printed <b>numbers</b> considerably further than the
+    printed <b>sentence</b>.</div>
+</div></section>
+
+<section><div class="wrap bt">
+  <div class="disc">
+    <b>MettleSense Shield is a screening and decision-support tool under active cardiologist review.</b>
+    It is not a diagnostic medical device, has not been cleared by any regulator, and has not been validated
+    for clinical use. Every finding requires confirmation by a clinician with a diagnostic 12-lead ECG.
+    If you have chest pain, syncope or severe symptoms, contact emergency services.
+  </div>
+</div></section>
+
+<footer><div class="wrap foot">
+  <div>MettleSense Shield · an independent applied-AI research project<br>
+    <span style="color:#33465c">No patient data appears in this repository.</span></div>
+  <div style="display:flex;gap:22px;flex-wrap:wrap">
+    <a href="https://github.com/rajeevkoulmaverick/mettlesense-shield">Repository</a>
+    <a href="https://github.com/rajeevkoulmaverick/mettlesense-shield#readme">README</a>
+    <a href="https://mettlesense.com/shield">mettlesense.com</a>
+    <a href="https://github.com/rajeevkoulmaverick">GitHub</a>
+  </div>
+</div></footer>
+</body></html>

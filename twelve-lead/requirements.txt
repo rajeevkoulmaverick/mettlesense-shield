@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+python-multipart
+opencv-python-headless
+numpy
+pypdf
+Pillow
+# OCR of the printed measurement block (tri-source anchor).
+# rapidocr-onnxruntime is pip-only — NO Homebrew / system binary needed.
+rapidocr-onnxruntime
+# pytesseract is an optional fallback (only used if a tesseract binary is present)
+pytesseract
+# wfdb — reads the DL digitizer's WFDB output (only needed once ECG-Digitiser is installed)
+wfdb

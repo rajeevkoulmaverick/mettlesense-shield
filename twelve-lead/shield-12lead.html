@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MettleSense Shield — 12-Lead ECG</title>
+<style>
+  :root{ --bg:#0a0e17; --bg2:#060b14; --panel:#0c1119; --cyan:#00e5ff; --cyan-dim:rgba(0,229,255,.10);
+         --ok:#00e676; --amber:#ffc107; --red:#ff1744; --ink:#e8f0fe; --muted:#7a8ba8;
+         --ghost:#3a4a66; --line:#1e2d45; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:980px;margin:0 auto;padding:0 20px 70px}
+  /* top toolbar — persistent; holds New ECG */
+  .bar{display:flex;align-items:center;gap:12px;padding:16px 4px;margin-bottom:8px}
+  .logo{font-weight:800;letter-spacing:-.5px;font-size:18px}
+  .logo .m{color:var(--ink)} .logo .s{color:var(--muted);font-weight:600}
+  .shield{width:13px;height:15px;display:inline-block;vertical-align:-2px;margin-right:3px;
+          background:var(--red);clip-path:polygon(50% 0,100% 22%,100% 62%,50% 100%,0 62%,0 22%);opacity:.9}
+  .tag{font-size:10px;color:var(--muted);border:1px solid var(--line);padding:3px 8px;border-radius:6px;
+       font-family:'SF Mono',monospace;letter-spacing:.1em}
+  .beta{font-size:9.5px;color:#0b0e13;background:var(--cyan);font-weight:700;padding:2px 7px;border-radius:6px;
+        font-family:'SF Mono',monospace;letter-spacing:.06em;margin-left:8px;vertical-align:2px;white-space:nowrap}
+  .newbtn{margin-left:auto;display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--cyan);
+          color:var(--cyan);background:transparent;border-radius:999px;padding:8px 16px;font-size:12.5px;
+          font-weight:600;cursor:pointer;transition:.15s}
+  .newbtn:hover{background:var(--cyan-dim)}
+  .newbtn .p{font-size:15px;line-height:1}
+  h1{font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:30px;margin:6px 4px 2px}
+  .sub{color:var(--muted);font-size:13px;margin:0 4px 18px}
+  /* workstation */
+  .ws{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;align-items:stretch}
+  @media(max-width:760px){ .ws{grid-template-columns:1fr} }
+  .pane{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-height:340px;
+        display:flex;flex-direction:column}
+  .panehd{display:flex;align-items:center;gap:8px;padding:11px 15px;border-bottom:1px solid var(--line);
+          font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .panebody{flex:1;display:flex;flex-direction:column;min-height:0}
+  /* left / ECG */
+  .drop{flex:1;margin:14px;border:1.5px dashed var(--line);border-radius:12px;display:flex;flex-direction:column;
+        align-items:center;justify-content:center;gap:11px;text-align:center;cursor:pointer;transition:.15s}
+  .drop:hover,.drop.over{border-color:var(--cyan);background:var(--cyan-dim)}
+  .updot{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--cyan);color:var(--cyan);
+         display:flex;align-items:center;justify-content:center;font-size:19px}
+  .drop .t{color:#cfe0f5;font-size:14px;font-weight:600} .drop .s{color:var(--muted);font-size:11.5px}
+  .analysing{flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px}
+  .analysing.show{display:flex}
+  .analysing .big{font-family:Georgia,serif;color:var(--cyan);font-size:30px;font-weight:700}
+  .analysing .sub2{color:#8aa0c0;font-size:12.5px}
+  .analysing .pbar{height:4px;background:#13233a;border-radius:3px;margin-top:6px;width:70%;max-width:280px;overflow:hidden}
+  .analysing .pbar>i{display:block;height:100%;width:35%;background:var(--cyan);border-radius:3px}
+  .ecgwrap{display:none;flex-direction:column;flex:1;min-height:0}
+  .ecgwrap.show{display:flex}
+  .ecgscroll{flex:1;overflow:auto;background:#fff;margin:0}
+  .ecgscroll img{display:block;width:25%}
+  .zoomrow{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;padding:10px 15px;border-top:1px solid var(--line)}
+  .zoomrow input{flex:1;accent-color:var(--cyan)}
+  /* right / read */
+  .await{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:var(--ghost)}
+  .await .a1{font-size:13px} .await .a2{font-size:11px}
+  .read{display:none;padding:16px 16px 18px;overflow:auto}
+  .read.show{display:block}
+  .triage{border:1.5px solid;border-radius:12px;padding:12px 14px;font-weight:800;font-size:15px;margin-bottom:14px;line-height:1.35}
+  .chip{display:inline-block;padding:5px 13px;border-radius:20px;font-weight:700;font-size:14px}
+  .chip.afib{background:rgba(255,23,68,.12);color:#ff6b8a;border:1px solid var(--red)}
+  .chip.reg{background:rgba(0,230,118,.12);color:var(--ok);border:1px solid var(--ok)}
+  .chip.warn{background:rgba(255,193,7,.12);color:var(--amber);border:1px solid var(--amber)}
+  .row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:13.5px}
+  .row .k{color:var(--muted)}
+  .mono{font-family:'SF Mono',monospace}
+  ul.ev{list-style:none;padding:0;margin:13px 0 0} ul.ev li{padding:5px 0;font-size:13px;color:#cdd8ef;line-height:1.5}
+  ul.ev li:before{content:"✓ ";color:var(--cyan)}
+  .badges{display:flex;gap:7px;margin-top:15px;flex-wrap:wrap}
+  .badge{font-size:10.5px;padding:4px 9px;border-radius:7px;border:1px solid var(--line);color:var(--muted);font-family:'SF Mono',monospace}
+  .badge.on{color:var(--cyan);border-color:var(--cyan)}
+  .machine{margin-top:16px}
+  .machine h4,.mh4{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:0 0 9px;font-weight:700}
+  .mfrow{display:flex;flex-wrap:wrap;gap:7px}
+  .mf{font-size:12px;padding:5px 10px;border-radius:7px;background:var(--bg2);border:1px solid var(--line);color:#cdd8ef}
+  .mf b{color:var(--muted);font-weight:700;font-size:9.5px;text-transform:uppercase;margin-right:6px;letter-spacing:.04em}
+  .mf.bad{border-color:var(--amber);color:var(--amber)}
+  .mfnote{font-size:11px;color:var(--muted);font-style:italic;margin-top:9px}
+  .morph{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+  .morphok{display:flex;align-items:center;gap:8px;font-size:13.5px;color:#cdd8ef}
+  .morphok .ic{color:var(--ok)}
+  .toggle{color:var(--cyan);font-size:12.5px;cursor:pointer;margin-top:10px;display:inline-block}
+  .findlist{display:none;flex-direction:column;gap:6px;margin-top:12px}
+  .findlist.show{display:flex}
+  .find{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted)}
+  .find.on{color:var(--ink);font-weight:600}
+  .fn{flex:0 0 46%} .fbarwrap{flex:1;height:6px;background:var(--line);border-radius:4px;overflow:hidden}
+  .fbar{display:block;height:100%} .fp{flex:0 0 40px;text-align:right;font-size:11.5px}
+  .na{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.6}
+  .disc{margin-top:16px;font-size:11px;color:var(--muted);font-style:italic;line-height:1.5}
+  .qbar{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}
+  .qbar>i{display:block;height:100%;background:var(--cyan)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <span class="logo"><span class="shield"></span><span class="m">MettleSense</span> <span class="s">Shield</span></span>
+    <span class="beta">BETA · build&nbsp;<span id="buildid">2026-07-15·b3</span></span>
+    <span class="tag">12-LEAD</span>
+    <button class="newbtn" id="newbtn" style="display:none"><span class="p">+</span> New ECG</button>
+  </div>
+  <h1>Read an ECG.</h1>
+  <p class="sub">Vision read + signal cross-check runs automatically · ~15&nbsp;s · image stays on this machine.</p>
+
+  <div class="ws">
+    <!-- LEFT · ECG -->
+    <div class="pane">
+      <div class="panehd"><span>ECG</span><span id="leadtag" class="mono" style="margin-left:auto;color:var(--ghost)"></span></div>
+      <div class="panebody">
+        <div class="drop" id="drop">
+          <div class="updot">+</div>
+          <div class="t">Drop 12-lead ECG or click</div>
+          <div class="s">PDF · JPG · PNG · phone photo</div>
+          <input type="file" id="file" accept=".pdf,.jpg,.jpeg,.png" hidden>
+        </div>
+        <div class="analysing" id="analysing">
+          <div class="big">Analysing<span id="dots">…</span></div>
+          <div class="sub2">Reading rhythm + morphology · about 60 seconds</div>
+          <div class="pbar"><i id="pbar"></i></div>
+        </div>
+        <div class="ecgwrap" id="ecgwrap">
+          <div class="ecgscroll"><img id="ecgimg" alt="ECG"></div>
+          <div class="zoomrow">Zoom
+            <input id="ecgzoom" type="range" min="25" max="100" value="25" oninput="zoomEcg(this.value)">
+            <span id="zoomval" class="mono">25%</span></div>
+        </div>
+      </div>
+    </div>
+    <!-- RIGHT · READ -->
+    <div class="pane">
+      <div class="panehd">Interpretation</div>
+      <div class="panebody">
+        <div class="await" id="await"><div class="a1">Awaiting ECG</div><div class="a2">the read appears here</div></div>
+        <div class="read" id="read"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const drop=document.getElementById('drop'), file=document.getElementById('file'),
+      readEl=document.getElementById('read'), awaitEl=document.getElementById('await'),
+      analysing=document.getElementById('analysing'), ecgwrap=document.getElementById('ecgwrap'),
+      ecgimg=document.getElementById('ecgimg');
+document.getElementById('newbtn').addEventListener('click',()=>file.click());
+drop.addEventListener('click',()=>file.click());
+['dragover','dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{
+  e.preventDefault(); drop.classList.toggle('over', ev==='dragover');
+  if(ev==='drop' && e.dataTransfer.files.length){ send(e.dataTransfer.files[0]); }
+}));
+// whole page accepts a drop too
+['dragover','drop'].forEach(ev=>document.body.addEventListener(ev,e=>{
+  e.preventDefault(); if(ev==='drop' && e.dataTransfer.files.length) send(e.dataTransfer.files[0]);
+}));
+file.addEventListener('change',()=>{ if(file.files.length) send(file.files[0]); });
+
+function esc(s){ return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+let _anim=null;
+function startAnalysing(){
+  drop.style.display='none'; ecgwrap.classList.remove('show');
+  analysing.classList.add('show');
+  readEl.classList.remove('show'); awaitEl.style.display='flex';
+  awaitEl.querySelector('.a1').textContent='Analysing…';
+  awaitEl.querySelector('.a2').textContent='reading rhythm + morphology';
+  const dots=document.getElementById('dots'), bar=document.getElementById('pbar');
+  let n=1,w=35,up=true;
+  _anim=setInterval(()=>{ n=(n%5)+1; dots.textContent='.'.repeat(n);
+    w+=up?5:-5; if(w>=88)up=false; if(w<=28)up=true; bar.style.width=w+'%'; },320);
+}
+function stopAnalysing(){ if(_anim){clearInterval(_anim);_anim=null;} analysing.classList.remove('show'); }
+
+async function send(f){
+  startAnalysing();
+  const fd=new FormData(); fd.append('file',f);
+  try{
+    const res=await fetch('/interpret?engine=full',{method:'POST',body:fd});
+    render(await res.json());
+  }catch(err){ render({abstained:true,message:'Could not reach the local service. Is it running?'}); }
+  stopAnalysing();
+}
+
+function toggleMorph(){
+  const l=document.getElementById('findlist'), t=document.getElementById('morphtoggle');
+  if(!l) return; const open=l.classList.toggle('show');
+  t.textContent=(open?'Hide model detail ▾':'Show model detail ▸');
+}
+
+function render(r){
+  stopAnalysing();
+  // the "New ECG" toolbar button only makes sense once an ECG has been analysed —
+  // before that the drop zone is the way in. Reveal it now, keep it for the next patient.
+  document.getElementById('newbtn').style.display='inline-flex';
+  // LEFT pane: show the ECG image if we have one, else restore the drop zone
+  if(r.preview){
+    ecgimg.src=r.preview; ecgwrap.classList.add('show'); drop.style.display='none';
+    ecgimg.onload=()=>{                      // default: fit the ECG to the pane width
+      const scroll=ecgimg.parentElement, cw=scroll.clientWidth||600;
+      const v=Math.max(25,Math.min(100,Math.round(cw/(ecgimg.naturalWidth||1200)*100)));
+      const z=document.getElementById('ecgzoom'); if(z) z.value=v; zoomEcg(v);
+    };
+  } else { ecgwrap.classList.remove('show'); drop.style.display='flex'; }
+
+  // RIGHT pane
+  awaitEl.style.display='none'; readEl.classList.add('show');
+  const q=r.quality||{}; let h='';
+
+  if(r.abstained){
+    h+=`<div class="triage" style="border-color:var(--amber);color:var(--amber)">Can't read this ECG</div>`;
+    h+=`<div class="row"><span class="k">Reason</span><span>${esc(r.message||'insufficient signal')}</span></div>`;
+    if(q.score!=null) h+=`<div class="row"><span class="k">Image quality</span><span class="mono">${q.score}/100</span></div><div class="qbar"><i style="width:${q.score}%"></i></div>`;
+    h+=`<div class="disc">${esc(r.disclaimer||'')}</div>`;
+    readEl.innerHTML=h; return;
+  }
+
+  const fd=r.findings||{};
+  // ===== PRIMARY: vision-model read (headline) =====
+  const vz=r.vision;
+  if(vz && vz.available){
+    const ft=r.triage_final||vz.triage||'REFER';
+    const tc={URGENT:'#ff1744',REFER:'#ffc107',ROUTINE:'#00e5ff',NORMAL:'#00e676',NONE:'#00e676'}[ft]||'#ffc107';
+    const tl={URGENT:'REFER — URGENT',REFER:'Refer',ROUTINE:'Routine / monitor',NORMAL:'Likely benign'}[ft]||ft;
+    h+=`<div class="triage" style="border-color:${tc};color:${tc}">${tl} — ${esc(vz.rhythm||'')}</div>`;
+    if(vz.one_line) h+=`<div style="font-size:13.5px;color:#cdd8ef;line-height:1.6;margin:0 0 10px">${esc(vz.one_line)}</div>`;
+    if((vz.red_flags||[]).length) h+=`<div style="margin:10px 0;padding:9px 12px;border:1px solid var(--red);color:#ff6b8a;border-radius:8px;font-size:12.5px">⚠ ${vz.red_flags.map(esc).join(' · ')}</div>`;
+    h+=`<div class="row"><span class="k">Rhythm</span><span style="text-align:right;max-width:62%">${esc(vz.rhythm||'')}${vz.regularity?' · '+esc(vz.regularity):''}</span></div>`;
+    h+=`<div class="row"><span class="k">Rate</span><span class="mono">${vz.ventricular_rate_bpm!=null?esc(String(vz.ventricular_rate_bpm))+' bpm':'—'}${vz.atrial_rate_bpm!=null&&vz.atrial_rate_bpm!==vz.ventricular_rate_bpm?' (atrial '+esc(String(vz.atrial_rate_bpm))+')':''}</span></div>`;
+    if(vz.p_waves) h+=`<div class="row"><span class="k">P waves</span><span style="font-size:12px;color:var(--muted);text-align:right;max-width:60%">${esc(vz.p_waves)}</span></div>`;
+    if((vz.morphology_findings||[]).length) h+=`<ul class="ev">`+vz.morphology_findings.map(x=>`<li>${esc(x)}</li>`).join('')+`</ul>`;
+    h+=`<div class="row"><span class="k" style="font-size:11px">reader</span><span style="font-size:11px;color:var(--muted)">vision (${esc(vz.model||'')}) · confidence ${esc(vz.confidence||'')}</span></div>`;
+    if(r.reader_disagreement){ const rd=r.reader_disagreement;
+      h+=`<div style="margin:8px 0;font-size:11.5px;color:var(--amber)">⚑ Readers differ — signal cross-check flagged ${esc(rd.signal)}, vision ${esc(rd.vision)}. Took the more urgent (safety).</div>`; }
+    // fast signal cross-check (AV-block / VT safety net)
+    const ccx=r.crosscheck;
+    if(ccx && (ccx.flags||[]).length){
+      h+=`<div class="row"><span class="k" style="font-size:11px">signal cross-check</span><span style="font-size:11.5px;color:#ff6b8a;text-align:right;max-width:62%">⚠ ${ccx.flags.map(esc).join(' · ')}</span></div>`;
+    } else if(ccx && ccx.available){
+      h+=`<div class="row"><span class="k" style="font-size:11px">signal cross-check</span><span style="font-size:11px;color:var(--muted)">no heart-block flag</span></div>`;
+    }
+  } else {
+    // No vision API (e.g. OpenAI key unfunded) → SIGNAL ENGINE is the headline read.
+    const sr=r.signal_rhythm;
+    if(sr && sr.rhythm){
+      const ft=r.triage_final||sr.triage||'REFER';
+      const tc={URGENT:'#ff1744',REFER:'#ffc107',ROUTINE:'#00e5ff',NORMAL:'#00e676',NONE:'#00e676'}[ft]||'#ffc107';
+      const tl={URGENT:'REFER — URGENT',REFER:'Refer',ROUTINE:'Routine / monitor',NORMAL:'Likely benign'}[ft]||ft;
+      h+=`<div class="triage" style="border-color:${tc};color:${tc}">${tl} — ${esc(sr.rhythm)}</div>`;
+      if((sr.evidence||[]).length) h+=`<ul class="ev">`+sr.evidence.map(e=>`<li>${esc(e)}</li>`).join('')+`</ul>`;
+      const rate=[];
+      if(sr.vent_rate_est!=null) rate.push('ventricular ~'+sr.vent_rate_est+' bpm est');
+      if(sr.atrial_rate_est!=null) rate.push('atrial ~'+sr.atrial_rate_est+' bpm est');
+      if(rate.length) h+=`<div class="row"><span class="k">Rate</span><span class="mono" style="font-size:12px">${esc(rate.join(' · '))}</span></div>`;
+      const iv=[]; if(sr.pr_ms!=null) iv.push('PR '+esc(String(sr.pr_ms))+' ms'); if(sr.qt_ms!=null) iv.push('QT '+esc(String(sr.qt_ms))+' ms'); if(sr.qrs_ms!=null) iv.push('QRS '+esc(String(Math.round(sr.qrs_ms)))+' ms');
+      if(iv.length) h+=`<div class="row"><span class="k">Intervals</span><span class="mono" style="font-size:12px">${iv.join(' · ')}</span></div>`;
+      h+=`<div class="row"><span class="k" style="font-size:11px">reader</span><span style="font-size:11px;color:var(--muted)">signal engine (NumPy/SciPy/NeuroKit2) · ${esc(String(sr.usable_beats||''))} beats · conf ${esc(sr.confidence||'')}</span></div>`;
+      if(vz && vz.error) h+=`<div class="na" style="font-size:11px">Vision read unavailable (${esc(vz.error)}) — add a funded OpenAI key in .env to enable the GPT read.</div>`;
+    } else if(vz && vz.error){
+      h+=`<div class="na">Vision read unavailable — ${esc(vz.error)}.</div>`;
+    }
+  }
+  // triage banner (verdict first) — signal engine (cross-check when vision present)
+  if(r.deep && r.deep.available){
+    const d=r.deep, ry=r.deep_rhythm, tri=d.triage_combined||d.triage||'REFER';
+    const tc={URGENT:'#ff1744',REFER:'#ffc107',ROUTINE:'#00e5ff',NORMAL:'#00e676',NONE:'#00e676'}[tri]||'#ffc107';
+    const tl={URGENT:'REFER — URGENT',REFER:'Refer',ROUTINE:'Routine / monitor',NORMAL:'Likely benign'}[tri]||tri;
+    const reason=(d.triage_headline && ry && ry.rhythm)?esc(ry.rhythm):esc(d.triage_reason||'');
+    h+=`<div class="triage" style="border-color:${tc};color:${tc}">${tl}${reason?' — '+reason:''}</div>`;
+  }
+  // rhythm chip + confidence (LEGACY classical assess_rhythm) — show ONLY when NO
+  // higher-authority read exists. It is superseded by BOTH the vision read AND the gated
+  // signal engine (signal_rhythm). Showing it alongside either just contradicts them —
+  // e.g. a stale ungated "AFib (suspect)" under the gated engine's "undetermined, 3 beats"
+  // (2026-07-16 fix: it fired AF on a 3-beat sinus image because it isn't beat-gated).
+  if(fd.rhythm && !(vz && vz.available) && !(r.signal_rhythm && r.signal_rhythm.rhythm)){
+    let cls;
+    if(fd.rhythm_triage){ cls=fd.rhythm_triage==='URGENT'?'afib':(fd.rhythm_triage==='REFER'?'warn':'reg'); }
+    else { const isAf=/fib|irregular|ventricular tach|wide-complex|\bvt\b/i.test(fd.rhythm||'');
+           cls=isAf?'afib':((fd.disagreement||fd.confidence==='review')?'warn':'reg'); }
+    h+=`<span class="chip ${cls}">${esc(fd.rhythm)}</span>
+        <span class="mono" style="color:var(--muted);margin-left:9px;font-size:11.5px">confidence: ${esc(fd.confidence)}</span>`;
+    h+=`<ul class="ev">`+(fd.evidence||[]).map(e=>`<li>${esc(e)}</li>`).join('')+`</ul>`;
+  }
+  // rates
+  if(r.deep && r.deep_rhythm){ const ry=r.deep_rhythm, rate=[];
+    if(ry.vent_rate_est!=null) rate.push('ventricular ~'+ry.vent_rate_est+' bpm est');
+    if(ry.atrial_rate_est!=null) rate.push('atrial ~'+ry.atrial_rate_est+' bpm est');
+    if(rate.length) h+=`<div class="row"><span class="k">Rate (signal)</span><span class="mono" style="font-size:12px">${esc(rate.join(' · '))}</span></div>`;
+  }
+  if(fd.heart_rate_bpm!=null) h+=`<div class="row"><span class="k">Heart rate (signal)</span><span class="mono">${esc(String(fd.heart_rate_bpm))} bpm</span></div>`;
+  if(fd.machine_read) h+=`<div class="row"><span class="k">Machine read (OCR)</span><span style="font-size:11.5px;color:var(--muted);max-width:60%;text-align:right">${esc(fd.machine_read)}</span></div>`;
+  if(r.intervals){ const parts=Object.entries(r.intervals).filter(x=>x[1]).map(x=>`${x[0]} ${x[1]} ms`);
+    if(parts.length) h+=`<div class="row"><span class="k">Intervals (printed)</span><span class="mono">${esc(parts.join(' · '))}</span></div>`; }
+
+  // machine-reported findings (OCR)
+  if(r.machine_findings && (r.machine_findings.findings||[]).length){ const mf=r.machine_findings;
+    h+=`<div class="machine"><h4>Machine-reported · OCR of printed read</h4><div class="mfrow">`;
+    if(mf.overall) h+=`<span class="mf ${/abnormal/i.test(mf.overall)?'bad':''}"><b>ECG</b>${esc(mf.overall)}</span>`;
+    h+=mf.findings.map(f=>`<span class="mf"><b>${esc(f.category)}</b>${esc(f.finding)}</span>`).join('');
+    h+=`<div class="mfnote">The machine's own computer read — confirm; automated reads are wrong ~a third of the time.</div></div>`;
+  }
+
+  // morphology — clean: confident findings, else one line + optional detail
+  if(r.deep && r.deep.available && r.deep.findings){
+    const d=r.deep, present=(d.present||[]);
+    const tc={URGENT:'#ff1744',REFER:'#ffc107',ROUTINE:'#00e5ff',NORMAL:'#00e676',NONE:'#00e676'}[d.triage_combined||d.triage]||'#ffc107';
+    h+=`<div class="morph"><h4 class="mh4">Morphology · PTB-XL model${d.model_auroc?` · mAUROC ${(+d.model_auroc).toFixed(2)}`:''}</h4>`;
+    if(present.length){
+      h+=`<div class="findlist show">`+present.map(f=>{const bar=Math.round(f.prob*100);
+        return `<div class="find on"><span class="fn">${esc(f.name)}</span><span class="fbarwrap"><span class="fbar" style="width:${bar}%;background:${tc}"></span></span><span class="fp mono">${bar}%</span></div>`;}).join('')+`</div>`;
+    } else {
+      h+=`<div class="morphok"><span class="ic">✓</span> No morphology finding above threshold.</div>`;
+    }
+    h+=`<span class="toggle" id="morphtoggle" onclick="toggleMorph()">Show model detail ▸</span>`;
+    h+=`<div class="findlist" id="findlist">`+d.findings.map(f=>{const on=f.prob>=0.5,bar=Math.round(f.prob*100);
+      return `<div class="find ${on?'on':''}"><span class="fn">${esc(f.name)}</span><span class="fbarwrap"><span class="fbar" style="width:${bar}%;background:${on?tc:'var(--line)'}"></span></span><span class="fp mono">${bar}%</span></div>`;}).join('')+`</div>`;
+    h+=`<div class="mfnote">Screening estimate from the digitized signal — advisory, not a diagnosis.</div></div>`;
+  } else if(r.deep && r.deep.error){ h+=`<div class="na">Deep analysis error: ${esc(r.deep.error)}</div>`; }
+
+  // tri-source badges
+  const t=r.tri_source||{}, deepRan=!!(r.deep && r.deep.available);
+  h+=`<div class="badges">
+      <span class="badge ${t.signal_digitized?'on':''}">signal ${t.signal_digitized?'✓':'—'}</span>
+      <span class="badge ${t.printed_values_ocr?'on':''}">printed ${t.printed_values_ocr?'✓':'—'}</span>
+      <span class="badge ${deepRan?'on':''}">morphology ${deepRan?'✓':'—'}</span></div>`;
+  h+=`<div class="disc">${esc(r.disclaimer||'')}</div>`;
+  readEl.innerHTML=h;
+  document.getElementById('leadtag').textContent = (r.deep_rhythm && r.deep_rhythm.digitizer_lead)?('lead '+r.deep_rhythm.digitizer_lead):'';
+}
+
+function zoomEcg(v){
+  const img=document.getElementById('ecgimg'); if(!img) return;
+  const nat=img.naturalWidth||1200;
+  img.style.width=Math.round(nat*v/100)+'px';
+  const z=document.getElementById('zoomval'); if(z) z.textContent=v+'%';
+}
+</script>
+</body>
+</html>

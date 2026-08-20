@@ -1,0 +1,38 @@
+# secrets
+.env
+*.env
+!.env.example
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.venv-dl/
+*.egg-info/
+
+# data corpora — download separately, never committed
+ptbxl/
+Open-ECG-Digitizer/
+*.dat
+*.hea
+*.npz
+
+# patient data — never, under any circumstances
+ECG_conditions/
+*_ECG_*.pdf
+Health - *.pdf
+
+# os / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# local artefacts
+/tmp/
+*.log
+
+# scanner PHI list — local only
+tools/phi_names.local
+phi_names.local
